@@ -2,10 +2,16 @@ import pandas as pd
 import pytest
 
 from src.cleaner import (
+    DROP_COLS,
+    TARGET_COL,
     add_casualty_features,
     add_speed_limit_feature,
     clean_data,
-    clean_urbanisation
+    clean_urbanisation,
+    clean_other_tu_type,
+    clean_urbanisation,
+    split_xy,
+    split_by_year
 )
 
 
@@ -70,6 +76,54 @@ def test_clean_urbanisation_missing_column_raises():
     incomplete = pd.DataFrame({"Speed limit": ["60 km/h"]})
     with pytest.raises(KeyError):
         clean_urbanisation(incomplete)
+
+def test_clean_other_tu_type():
+    sample = pd.DataFrame(
+        {
+            "Other TU type": [
+                "Car (sedan)",
+                " Pedestrian ",
+                None,
+                "",
+            ]
+        }
+    )
+
+    output = clean_other_tu_type(sample)
+    assert output["Other TU type"].tolist() == [
+        "Car (sedan)",
+        "Pedestrian",
+        "None / Single-TU",
+        "None / Single-TU",
+    ]
+
+
+def test_clean_other_tu_type_missing_column_raises():
+    incomplete = pd.DataFrame({"Other": [1, 2]})
+    with pytest.raises(KeyError):
+        clean_other_tu_type(incomplete)
+
+
+def test_split_by_year_and_split_xy_excludes_leakage():
+    df = pd.DataFrame(
+        {
+            "Year of crash": [2023, 2024, 2025],
+            "Urbanisation": ["Sydney metro. area", "Country non-urban", "Unknown"],
+            "speed_limit_kph": [60.0, 100.0, 50.0],
+            "is_severe": [0, 1, 0],
+            "total_casualties": [1, 3, 0],
+        }
+    )
+
+    train_df, test_df = split_by_year(df, test_year=2025)
+    assert train_df["Year of crash"].tolist() == [2023, 2024]
+    assert test_df["Year of crash"].tolist() == [2025]
+
+    X_train, y_train = split_xy(train_df)
+    assert TARGET_COL not in X_train.columns
+    assert "is_severe" not in X_train.columns
+    assert set(DROP_COLS).isdisjoint(X_train.columns)
+    assert y_train.tolist() == [1, 3]
 
 
 def test_empty_dataframe_raises():
