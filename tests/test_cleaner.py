@@ -2,14 +2,13 @@ import pandas as pd
 import pytest
 
 from src.cleaner import (
-    DROP_COLS,
+    FEATURE_COLS,
     TARGET_COL,
     add_casualty_features,
     add_speed_limit_feature,
     clean_data,
     clean_urbanisation,
     clean_other_tu_type,
-    clean_urbanisation,
     split_xy,
     split_by_year
 )
@@ -93,8 +92,8 @@ def test_clean_other_tu_type():
     assert output["Other TU type"].tolist() == [
         "Car (sedan)",
         "Pedestrian",
-        "None / Single-TU",
-        "None / Single-TU",
+        "None",
+        "None",
     ]
 
 
@@ -103,28 +102,40 @@ def test_clean_other_tu_type_missing_column_raises():
     with pytest.raises(KeyError):
         clean_other_tu_type(incomplete)
 
-
 def test_split_by_year_and_split_xy_excludes_leakage():
-    df = pd.DataFrame(
-        {
-            "Year of crash": [2023, 2024, 2025],
-            "Urbanisation": ["Sydney metro. area", "Country non-urban", "Unknown"],
-            "speed_limit_kph": [60.0, 100.0, 50.0],
-            "is_severe": [0, 1, 0],
-            "total_casualties": [1, 3, 0],
-        }
-    )
+    df = pd.DataFrame({col: ["x", "y", "z"] for col in FEATURE_COLS})
+    df["Year of crash"] = [2023, 2024, 2025]
+    df[TARGET_COL] = [0, 1, 0]
+    df["total_casualties"] = [1, 3, 0]
+    df["Some unexpected column"] = ["a", "b", "c"]
 
     train_df, test_df = split_by_year(df, test_year=2025)
     assert train_df["Year of crash"].tolist() == [2023, 2024]
     assert test_df["Year of crash"].tolist() == [2025]
 
     X_train, y_train = split_xy(train_df)
-    assert TARGET_COL not in X_train.columns
-    assert "is_severe" not in X_train.columns
-    assert set(DROP_COLS).isdisjoint(X_train.columns)
-    assert y_train.tolist() == [1, 3]
+    assert X_train.columns.tolist() == FEATURE_COLS
+    assert y_train.tolist() == [0, 1]
 
+
+def test_clean_data_end_to_end():
+    raw = pd.DataFrame(
+        {
+            "No. killed": [0, 1],
+            "No. seriously injured": [0, 0],
+            "No. moderately injured": [1, 0],
+            "No. minor-other injured": [0, 0],
+            "Speed limit": ["60 km/h", "100 km/h"],
+            "Urbanisation": [" Country non-urban ", None],
+            "Other TU type": [None, "Pedestrian"],
+        }
+    )
+
+    output = clean_data(raw)
+    assert output["is_severe"].tolist() == [0, 1]
+    assert output["speed_limit_kph"].tolist() == [60, 100]
+    assert output["Urbanisation"].tolist() == ["Country non-urban", "Unknown"]
+    assert output["Other TU type"].tolist() == ["None", "Pedestrian"]
 
 def test_empty_dataframe_raises():
     with pytest.raises(ValueError):

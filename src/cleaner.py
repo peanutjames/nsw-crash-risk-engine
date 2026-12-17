@@ -1,15 +1,5 @@
 import pandas as pd
 
-
-# Snippet for inspecting
-# python3 -c '
-# from src.loader import load_data
-
-# df = load_data("data/raw/crash_data.xlsx")
-# for col in ["Urbanisation", "Road classification (admin)"]:
-#     print(f"\n--- {col} ---")
-#     print(df[col].value_counts(dropna=False))
-
 CASUALTY_COLS = [
     "No. killed",
     "No. seriously injured",
@@ -17,18 +7,7 @@ CASUALTY_COLS = [
     "No. minor-other injured"
 ]
 
-TARGET_COL = "total_casualties"
-
-DROP_COLS = [
-    TARGET_COL,
-    "Degree of crash",
-    "Degree of crash - detailed",
-    "Crash ID",
-    "is_severe",
-    "Speed limit",
-    "Year of crash",
-    "Reporting year"
-] + CASUALTY_COLS
+TARGET_COL = "is_severe"
 
 FEATURE_COLS = [
     "Day of week of crash",
@@ -36,7 +15,7 @@ FEATURE_COLS = [
     "Urbanisation",
     "Type of location",
     "Road surface",
-    "Surface condition"
+    "Surface condition",
     "Two-hour intervals",
     "RUM - code",
     "Key TU type",
@@ -48,7 +27,7 @@ CATEGORICAL_COLS = [
     "Urbanisation",
     "Type of location",
     "Road surface",
-    "Surface condition"
+    "Surface condition",
     "Two-hour intervals",
     "RUM - code",
     "Key TU type",
@@ -56,47 +35,6 @@ CATEGORICAL_COLS = [
 ]
 
 SPLIT_COL = "Year of crash"
-
-# Expanded set
-
-# FEATURE_COLS = [
-#     "Month",
-#     "Day of week of crash",
-#     "Two-hour intervals",
-#     "Street type",
-#     "School zone location",
-#     "Type of location",
-#     "Urbanisation",
-#     "Alignment",
-#     "Road surface",
-#     "Surface condition"
-#     "Weather",
-#     "Other traffic control",
-#     "speed_limit_kph",
-#     "RUM - code",
-#     "First impact type",
-#     "Key TU type",
-#     "Other TU type"
-# ]
-
-# CATEGORICAL_COLS = [
-#     "Month",
-#     "Day of week of crash",
-#     "Two-hour intervals",
-#     "Street type",
-#     "School zone location",
-#     "Type of location",
-#     "Urbanisation",
-#     "Alignment",
-#     "Road surface",
-#     "Surface condition"
-#     "Weather",
-#     "Other traffic control",
-#     "First impact type",
-#     "Key TU type",
-#     "Other TU type"
-# ]
-
 
 def add_casualty_features(df: pd.DataFrame) -> pd.DataFrame:
     # We add new columns total_casualties and is_severe indicator
@@ -144,7 +82,7 @@ def clean_other_tu_type(df: pd.DataFrame) -> pd.DataFrame:
         raise KeyError("Missing expected column 'Other TU type'")
 
     cleaned = output["Other TU type"].astype("string").str.strip()
-    cleaned = cleaned.fillna("None / Single-TU").replace({"": "None / Single-TU"})
+    cleaned = cleaned.fillna("None").replace({"": "None"})
     output["Other TU type"] = cleaned
     return output
 
@@ -161,10 +99,7 @@ def clean_data(df: pd.DataFrame) -> pd.DataFrame:
     return cleaned
 
 def split_xy(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]:
-    cols_to_drop = set(DROP_COLS) | {TARGET_COL}
-    y = df[TARGET_COL].copy()
-    X = df.drop(columns=list(cols_to_drop), errors="ignore").copy()
-    return X, y
+    return df[FEATURE_COLS].copy(), df[TARGET_COL].copy()
 
 def split_by_year(
     df: pd.DataFrame,
@@ -172,6 +107,7 @@ def split_by_year(
     split_col: str = SPLIT_COL,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Split df chronologically into pre-test_year train_df and test_year test_df."""
+
     cutoff = int(df[split_col].max()) if test_year is None else int(test_year)
     train_df = df[df[split_col] < cutoff].copy()
     test_df = df[df[split_col] == cutoff].copy()
