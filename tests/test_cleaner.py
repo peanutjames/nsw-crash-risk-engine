@@ -4,11 +4,13 @@ import pytest
 from src.cleaner import (
     FEATURE_COLS,
     TARGET_COL,
+    CATEGORICAL_COLS,
     add_casualty_features,
     add_speed_limit_feature,
     clean_data,
     clean_urbanisation,
     clean_other_tu_type,
+    clean_categoricals,
     split_xy,
     split_by_year
 )
@@ -117,6 +119,13 @@ def test_split_by_year_and_split_xy_excludes_leakage():
     assert X_train.columns.tolist() == FEATURE_COLS
     assert y_train.tolist() == [0, 1]
 
+def test_clean_categoricals():
+    sample = pd.DataFrame({col: ["a", None] for col in CATEGORICAL_COLS})
+    sample["RUM - code"] = [30, 71]
+
+    output = clean_categoricals(sample)
+    assert output["RUM - code"].tolist() == ["30", "71"]
+    assert output["Day of week of crash"].tolist() == ["a", "Unknown"]
 
 def test_clean_data_end_to_end():
     raw = pd.DataFrame(
@@ -128,14 +137,27 @@ def test_clean_data_end_to_end():
             "Speed limit": ["60 km/h", "100 km/h"],
             "Urbanisation": [" Country non-urban ", None],
             "Other TU type": [None, "Pedestrian"],
+            "Day of week of crash": ["Monday", "Tuesday"],
+            "Type of location": ["T-junction", " Roundabout "],
+            "Road surface": ["Sealed", "Sealed"],
+            "Surface condition": ["Dry", None],
+            "Two-hour intervals": ["08:00 - 09:59", "16:00 - 17:59"],
+            "RUM - code": [30, 71],
+            "Key TU type": ["Car (sedan/hatch)", "Motorcycle"],
         }
     )
 
     output = clean_data(raw)
+
     assert output["is_severe"].tolist() == [0, 1]
+    assert output["total_casualties"].tolist() == [1, 1]
     assert output["speed_limit_kph"].tolist() == [60, 100]
     assert output["Urbanisation"].tolist() == ["Country non-urban", "Unknown"]
     assert output["Other TU type"].tolist() == ["None", "Pedestrian"]
+    assert output["Type of location"].tolist() == ["T-junction", "Roundabout"]
+    assert output["Surface condition"].tolist() == ["Dry", "Unknown"]
+    assert output["RUM - code"].tolist() == ["30", "71"]
+    assert set(FEATURE_COLS) <= set(output.columns)
 
 def test_empty_dataframe_raises():
     with pytest.raises(ValueError):

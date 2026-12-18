@@ -22,6 +22,10 @@ FEATURE_COLS = [
     "Other TU type",
 ]
 
+NUMERIC_COLS = [
+    "speed_limit_kph"
+]
+
 CATEGORICAL_COLS = [
     "Day of week of crash",
     "Urbanisation",
@@ -86,6 +90,17 @@ def clean_other_tu_type(df: pd.DataFrame) -> pd.DataFrame:
     output["Other TU type"] = cleaned
     return output
 
+def clean_categoricals(df: pd.DataFrame) -> pd.DataFrame:
+    output = df.copy()
+
+    missing_cols = [col for col in CATEGORICAL_COLS if col not in output.columns]
+    if missing_cols:
+        raise KeyError(f"Missing expected categorical columns {missing_cols}")
+
+    for col in CATEGORICAL_COLS:
+        output[col] = output[col].astype("string").str.strip().fillna("Unknown")
+    return output
+
 def clean_data(df: pd.DataFrame) -> pd.DataFrame:
     # main clean function
     # first perform initial checks
@@ -96,6 +111,7 @@ def clean_data(df: pd.DataFrame) -> pd.DataFrame:
     cleaned = add_speed_limit_feature(cleaned)
     cleaned = clean_urbanisation(cleaned)
     cleaned = clean_other_tu_type(cleaned)
+    cleaned = clean_categoricals(cleaned)
     return cleaned
 
 def split_xy(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]:
