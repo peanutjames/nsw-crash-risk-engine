@@ -1,4 +1,6 @@
 import joblib
+import numpy as np
+
 from pathlib import Path
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
@@ -51,34 +53,53 @@ def build_lgbm():
     )
 
 
-def main():
-    # Basic cleaning
-    df = clean_data(load_data("data/raw/crash_data.xlsx"))
-    df = df[df["Year of crash"] >= FIRST_YEAR]
+# def main():
+#     # Basic cleaning
+#     df = clean_data(load_data("data/raw/crash_data.xlsx"))
+#     df = df[df["Year of crash"] >= FIRST_YEAR]
 
-    train_full, _test = split_by_year(df)
-    train, valid = split_by_year(train_full)
+#     train_full, _test = split_by_year(df)
+#     train, valid = split_by_year(train_full)
 
-    X_train, y_train = split_xy(train)
-    X_valid, y_valid = split_xy(valid)
+#     X_train, y_train = split_xy(train)
+#     X_valid, y_valid = split_xy(valid)
 
-    glm = build_glm()
-    glm.fit(X_train, y_train)
+#     glm = build_glm()
+#     glm.fit(X_train, y_train)
 
-    lgbm = build_lgbm()
-    lgbm.fit(X_train, y_train)
+#     lgbm = build_lgbm()
+#     lgbm.fit(X_train, y_train)
 
-    glm_predicted = glm.predict_proba(X_valid)[:, 1]
-    lgbm_predicted = lgbm.predict_proba(X_valid)[:, 1]
-    # Baseline predicts the constant training positive rate for every validation row
-    baseline = [y_train.mean()] * len(y_valid)
-    print("Baseline log loss:", log_loss(y_valid, baseline))
-    print("GLM log loss:     ", log_loss(y_valid, glm_predicted))
-    print("LGBM log loss:     ", log_loss(y_valid, lgbm_predicted))
+#     glm_predicted = glm.predict_proba(X_valid)[:, 1]
+#     lgbm_predicted = lgbm.predict_proba(X_valid)[:, 1]
+#     # Baseline predicts the constant training positive rate for every validation row
+#     baseline = [y_train.mean()] * len(y_valid)
+#     print("Baseline log loss:", log_loss(y_valid, baseline))
+#     print("GLM log loss:     ", log_loss(y_valid, glm_predicted))
+#     print("LGBM log loss:     ", log_loss(y_valid, lgbm_predicted))
 
-    Path("models").mkdir(exist_ok=True)
-    joblib.dump(glm, "models/glm.joblib")
-    joblib.dump(lgbm, "models/lgbm.joblib")
+#     print(y_valid.mean(), glm_predicted.mean(), lgbm_predicted.mean())
 
-if __name__ == "__main__":
-    main()
+#     Path("models").mkdir(exist_ok=True)
+#     joblib.dump(glm, "models/glm.joblib")
+#     joblib.dump(lgbm, "models/lgbm.joblib")
+
+#     def row_losses(y, p):
+#         y = np.asarray(y)
+#         return -(y * np.log(p) + (1 - y) * np.log(1 - p))
+
+#     diff = row_losses(y_valid, glm_predicted) - row_losses(y_valid, lgbm_predicted)
+
+#     rng = np.random.default_rng(0)
+#     boots = [rng.choice(diff, size=len(diff)).mean() for _ in range(1000)]
+#     low, high = np.percentile(boots, [2.5, 97.5])
+
+#     print("Average gap (GLM minus LGBM):", diff.mean())
+#     print("95% interval:", low, high)
+
+
+
+# if __name__ == "__main__":
+#     main()
+
+
