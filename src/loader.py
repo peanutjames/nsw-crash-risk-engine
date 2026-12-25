@@ -1,6 +1,8 @@
 import os
 import pandas as pd
 
+# Quick file to return pandas dataframe from a file
+
 def load_data(filepath: str) -> pd.DataFrame:
     if not os.path.exists(filepath):
         raise FileNotFoundError(f"File not found: {filepath}")

@@ -30,6 +30,7 @@ def main():
     df = df[df["Year of crash"] >= 2021]
 
     rows = []
+    # We use forward chaining to imitate modelling in reality: no data on future years
     for year in [2022, 2023, 2024]:  # 2025 is kept for the final test
         train, valid = split_by_year(df, test_year=year)
         X_train, y_train = split_xy(train)
